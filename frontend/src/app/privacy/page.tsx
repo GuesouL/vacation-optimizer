@@ -33,6 +33,7 @@ const HELPERS: [string, string][] = [
   ["Resend", "sends sign-in codes and the reminder emails."],
   ["Vercel and Render", "run the website and the server."],
   ["Neon", "hosts the database."],
+  ["Sentry", "gets a report when something breaks on our server, so we can fix it. Reports leave out your email and the plan's details."],
   ["Anthropic (Claude)", "reads a scanned PDF school calendar when the file has no readable text. The file isn't used to train AI models."],
 ];
 
@@ -88,6 +89,15 @@ export default function PrivacyPage() {
             <li key={who}><b className="font-semibold">{who}</b> {what}</li>
           ))}
         </ul>
+      </Section>
+
+      <Section title="Deleting your account">
+        <p className="mt-3">
+          Settings has a Delete my account button. It deletes you, the people only you added, their PTO
+          and trips, and your private calendars, straight away. Plans you share keep going for the others:
+          a group you made moves to another member, and anyone with their own login keeps their own details.
+          Nightly backups that still hold your data are replaced within 30 days.
+        </p>
       </Section>
 
       <Section title="Trying it without an account">

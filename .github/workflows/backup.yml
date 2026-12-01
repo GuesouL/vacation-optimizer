@@ -1,0 +1,58 @@
+name: nightly database backup
+
+# A copy of the whole database every night, kept 30 days, so a bad migration or a
+# mistaken delete can be undone. Neon's free plan only keeps a short restore window.
+#
+# The dump is encrypted before it leaves the runner: GitHub stores the file, but only
+# someone with BACKUP_PASSPHRASE can read it. Restore steps: docs/deploy.md, section 10.
+#
+# Needs two repository secrets:
+#   BACKUP_DATABASE_URL  Neon's direct (non-pooler) connection string, postgresql://...
+#   BACKUP_PASSPHRASE    a long random phrase, also saved in your password manager
+# Until both exist, the job skips with a note instead of failing every night.
+on:
+  schedule:
+    - cron: "0 9 * * *" # 09:00 UTC = 1 AM Pacific, a quiet hour
+  workflow_dispatch: # the "Run workflow" button, to test it
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check the secrets are set
+        id: ready
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$PASSPHRASE" ]; then
+            echo "::notice::Backup skipped: add BACKUP_DATABASE_URL and BACKUP_PASSPHRASE secrets to turn it on."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # pg_dump from the official Postgres image: a newer pg_dump can read an older
+      # server, never the other way round, so this uses a recent one.
+      - name: Dump and encrypt
+        if: steps.ready.outputs.go == 'true'
+        run: |
+          set -euo pipefail
+          stamp=$(date -u +%Y-%m-%d)
+          docker run --rm -e DATABASE_URL postgres:18 \
+            pg_dump --format=custom --no-owner --no-privileges "$DATABASE_URL" > db.dump
+          test -s db.dump
+          gpg --batch --yes --symmetric --cipher-algo AES256 \
+            --passphrase-fd 3 --output "bridgeday-$stamp.dump.gpg" db.dump 3<<<"$PASSPHRASE"
+          rm db.dump
+          ls -lh bridgeday-*.dump.gpg
+          echo "STAMP=$stamp" >> "$GITHUB_ENV"
+
+      - name: Keep it for 30 days
+        if: steps.ready.outputs.go == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bridgeday-db-${{ env.STAMP }}
+          path: bridgeday-*.dump.gpg
+          retention-days: 30
+          if-no-files-found: error

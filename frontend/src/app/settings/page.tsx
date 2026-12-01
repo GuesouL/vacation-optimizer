@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 
+import DeleteAccount from "@/components/DeleteAccount";
 import ProfileForm, { ErrorNote } from "@/components/ProfileForm";
 import ReminderToggle from "@/components/ReminderToggle";
 import { api, apiToken, errorMessage, type Me } from "@/lib/api";
@@ -124,9 +125,12 @@ function Settings() {
           Sign out
         </button>
       )}
+      {isSelf && <DeleteAccount />}
 
       <p className="mt-6 text-center text-sm text-app-muted">
         <Link href="/privacy" className="underline">Privacy: what we keep</Link>
+        <span aria-hidden="true"> · </span>
+        <Link href="/terms" className="underline">Terms</Link>
       </p>
     </main>
   );

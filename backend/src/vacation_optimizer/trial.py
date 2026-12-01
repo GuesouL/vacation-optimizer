@@ -12,7 +12,7 @@ after sign-in.
 
 from datetime import timedelta
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, model_validator
 
 from .holidays import (
@@ -22,6 +22,7 @@ from .holidays import (
     federal_calendar,
 )
 from .models import Person
+from .ratelimit import limit_trial
 from .schemas import RenewsOn, SearchOut
 from .search import SearchParams, rank
 from .trips import Today
@@ -52,7 +53,7 @@ class TrialIn(BaseModel):
         return self
 
 
-@router.post("/try/search")
+@router.post("/try/search", dependencies=[Depends(limit_trial)])
 def try_search(body: TrialIn, today: Today) -> SearchOut:
     """Best breaks for the next year from a profile that isn't saved anywhere."""
     end = today + timedelta(days=TRIAL_DAYS - 1)

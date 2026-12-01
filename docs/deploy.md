@@ -191,8 +191,48 @@ Render offers this on the Anthropic key's page ("Use OIDC").
 The same file is never read twice: what each PDF said is kept by its SHA-256 fingerprint
 (table `pdf_read`), never the file itself.
 
+## 10. Nightly backups
+
+`.github/workflows/backup.yml` dumps the whole database every night at 1 AM Pacific,
+encrypts it, and keeps it 30 days as a workflow artifact. It skips (with a note) until
+both secrets exist.
+
+1. Make a passphrase: `openssl rand -base64 32`. Save it in your password manager first:
+   without it the backups can't be opened, by anyone, ever.
+2. GitHub > repo > Settings > Secrets and variables > Actions > New repository secret:
+   - `BACKUP_PASSPHRASE`: that phrase
+   - `BACKUP_DATABASE_URL`: Neon's **direct** connection string (the one Render uses),
+     but starting `postgresql://` (drop the `+psycopg` part if it's there)
+3. Actions tab > nightly database backup > Run workflow. A green run with a file under
+   Artifacts means it works.
+
+**Restore** (only after a real accident; this overwrites what's there):
+
+```
+gpg --decrypt bridgeday-2026-12-02.dump.gpg > db.dump        # asks for the passphrase
+pg_restore --clean --if-exists --no-owner --dbname "$NEON_DIRECT_URL" db.dump
+```
+
+Practice once on a throwaway Neon branch, so the first restore isn't during an emergency.
+
+## 11. Error alerts (Sentry)
+
+The API sends crash reports to Sentry when `SENTRY_DSN` is set; without it, nothing is sent.
+Reports leave out request bodies, headers, user info and variable values (see
+`backend/src/vacation_optimizer/monitoring.py`).
+
+1. Make a free account at sentry.io, create a **Python / FastAPI** project, copy its DSN.
+2. Render > the API > Environment: add `SENTRY_DSN`, save, redeploy.
+3. Render's Logs show `Error reports to Sentry: on`. Sentry emails you on each new error.
+
+## 12. Limits on the public "Try it" search
+
+`POST /try/search` needs no sign-in, so it's rate-limited in memory: 20 searches a minute
+per visitor and 600 a minute in total. Change with `TRY_PER_MINUTE_PER_IP` and
+`TRY_PER_MINUTE_TOTAL` on Render. Visitors over the limit see "Wait a minute and try again".
+
 ## What this doesn't cover yet
 
-- Database backups (Neon keeps short history on the free plan; export before anything risky).
-- Error alerts. Today you'd learn about a crash from a user.
+- Uptime checks. A free monitor (UptimeRobot, Better Stack) pinging `https://bridgeday.app`
+  and the API's `/health` every few minutes emails you when either is down.
 - A staging copy. This is one live copy: test changes on your laptop first.
