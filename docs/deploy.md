@@ -110,6 +110,18 @@ On the 25th of each month, people who turned on "Monthly email" in Settings get 
 
 Why a GitHub schedule and not a timer inside the API: Render's free tier sleeps when idle, and a sleeping server can't keep time.
 
+**Book-by alerts** use the same switch, secrets and Resend setup. Every Monday, `.github/workflows/deadline-alerts.yml` asks the
+API for `/internal/send-deadline-alerts`: anyone whose best bridge starts in four weeks (and isn't saved as a trip yet) gets one
+email with the date to ask for it off (two weeks before). Most weeks nobody qualifies, and a green run with `"sent": 0` is normal.
+Test it with **Actions**, **book-by alerts**, **Run workflow**.
+
+## 7b. Email-code sign-in
+
+Anyone can sign in with a 6-digit code sent to their email, instead of Google. It uses the same Resend setup as reminders, so
+it needs `RESEND_API_KEY` and a verified `REMINDER_FROM` domain on Render (step 8.5), or codes only reach your own address.
+Nothing to set on Vercel. Optional on Render: `LOGIN_CODES_PER_HOUR` (default 60), a ceiling on codes for everyone per hour
+that protects the Resend quota (free plan: 100 emails a day) if someone scripts the form.
+
 ## 8. Custom domain (optional)
 
 The live app runs at `bridgeday.app` (bought at Cloudflare Registrar; Cloudflare also hosts its DNS). The `vercel.app`

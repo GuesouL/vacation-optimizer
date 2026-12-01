@@ -6,7 +6,8 @@ import { api, errorMessage } from "@/lib/api";
 import { card } from "@/components/ui";
 
 /**
- * Settings: the monthly email ("you have PTO, here are next month's free dates").
+ * Settings: reminder emails. The monthly one ("you have PTO, here are next month's
+ * free dates") and the weekly "book by" heads-up share this one switch.
  * Off until you turn it on. The switch flips straight away and rolls back if the
  * server says no, so it never shows a state that didn't save.
  */
@@ -28,9 +29,10 @@ export default function ReminderToggle({ initial }: { initial: boolean }) {
     <div className={`mt-8 ${card}`}>
       <label className="flex cursor-pointer items-center justify-between gap-4">
         <span>
-          <span className="block font-bold">Monthly email</span>
+          <span className="block font-bold">Reminder emails</span>
           <span className="block text-sm text-app-muted">
-            Once a month: your PTO left and the best breaks starting next month.
+            Once a month: your PTO left and next month&rsquo;s best breaks. Plus a heads-up four weeks
+            before a great bridge, with the date to ask for it off.
           </span>
         </span>
         <input

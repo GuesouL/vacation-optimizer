@@ -124,6 +124,10 @@ function Settings() {
           Sign out
         </button>
       )}
+
+      <p className="mt-6 text-center text-sm text-app-muted">
+        <Link href="/privacy" className="underline">Privacy: what we keep</Link>
+      </p>
     </main>
   );
 }

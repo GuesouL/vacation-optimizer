@@ -8,6 +8,7 @@ import Landing from "@/components/Landing";
 import ProfileForm, { ErrorNote } from "@/components/ProfileForm";
 import { api, errorMessage, type Me } from "@/lib/api";
 import { ensureSelf, type Profile } from "@/lib/profile";
+import { takePending } from "@/lib/trial";
 
 export default function Home() {
   const router = useRouter();
@@ -22,14 +23,19 @@ export default function Home() {
       .GET("/me")
       .then(({ data, error }) => {
         if (!data) throw error;
-        if (data.groups.length) router.replace("/plan");
-        else setMe(data);
+        if (data.groups.length) {
+          router.replace("/plan");
+          return;
+        }
+        // Came from "Try it"? Set the plan up from those answers instead of asking again.
+        const pending = takePending();
+        if (pending) return start(data, pending);
+        setMe(data);
       })
       .catch((err) => setError(errorMessage(err)));
-  }, [status, router]);
+  }, [status, router]); // eslint-disable-line react-hooks/exhaustive-deps -- start() only reads its arguments
 
-  async function start(profile: Profile) {
-    if (!me) return;
+  async function start(me: Me, profile: Profile) {
     // Two steps: you (with your holidays), then a group of one you can invite people to.
     const personId = await ensureSelf(me, profile);
     const group = await api.POST("/groups", {
@@ -40,7 +46,7 @@ export default function Home() {
   }
 
   // Signed out: the full home page. Signed in: the narrow setup form below.
-  if (status === "unauthenticated") return <Landing onSignIn={() => signIn()} />;
+  if (status === "unauthenticated") return <Landing onSignIn={() => signIn()} onTry={() => router.push("/try")} />;
 
   return (
     <main className="mx-auto w-full max-w-md px-4 py-12">
@@ -58,7 +64,7 @@ export default function Home() {
           initialName={me.name}
           submitLabel="Find my best breaks"
           savingLabel="Setting up…"
-          onSubmit={start}
+          onSubmit={(profile) => start(me, profile)}
         />
       )}
     </main>

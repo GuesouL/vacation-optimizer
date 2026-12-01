@@ -65,7 +65,7 @@ def test_digest_text_reads_like_a_short_note():
         "Long weekends with no PTO needed:\n"
         "• Nov 7 – Nov 9\n\n"
         "Open Pat's plan to save one.\n\n"
-        "You get this because you turned on BridgeDay's monthly reminders in Settings. Turn them off there any time."
+        "You get this because you turned on BridgeDay's reminders in Settings. Turn them off there any time."
     )
 
 
@@ -171,3 +171,62 @@ def test_resend_errors_keep_their_explanation(monkeypatch):
     monkeypatch.setattr(mailer.httpx, "post", lambda *a, **k: refusal)
     with pytest.raises(RuntimeError, match="403.*only send testing emails"):
         mailer.send_email("a@b.c", "hi", "body")
+
+
+# --- "Book by" heads-ups -----------------------------------------------------
+
+from vacation_optimizer.reminders import deadline_text, send_deadlines, week_key  # noqa: E402
+
+MONDAY_BEFORE_THANKSGIVING_BRIDGE = date(2026, 10, 26)  # four weeks before Thanksgiving week
+
+
+def test_week_key():
+    assert week_key(date(2026, 10, 26)) == "2026-W44"
+    assert week_key(date(2027, 1, 1)) == "2026-W53"  # ISO weeks: Jan 1, 2027 is in 2026's last week
+
+
+def test_heads_up_four_weeks_before_a_bridge_once_a_week(client):
+    owner_with_group(client)
+    client.put("/me/reminders", json={"enabled": True})
+    outbox = Outbox()
+    assert send_deadlines(db(client), MONDAY_BEFORE_THANKSGIVING_BRIDGE, outbox).sent == 1
+    to, subject, body = outbox.sent[0]
+    # Thu Nov 26 (Thanksgiving) to Sun Nov 29: take Friday off, get 4 days. Ask by Thu Nov 12.
+    assert to == "parent@example.com"
+    assert subject == "BridgeDay · ask for Nov 26 – Nov 29 off by Nov 12"
+    assert "4 days off for 1 PTO day" in body and "Thursday, Nov 12" in body and "Settings" in body
+    # Same week again (a retried job): nothing more.
+    assert send_deadlines(db(client), date(2026, 10, 28), outbox).sent == 0 and len(outbox.sent) == 1
+
+
+def test_no_heads_up_when_off_or_nothing_worth_it(client):
+    owner_with_group(client)
+    assert send_deadlines(db(client), MONDAY_BEFORE_THANKSGIVING_BRIDGE, outbox := Outbox()).sent == 0  # switch off
+    client.put("/me/reminders", json={"enabled": True})
+    # Four weeks after Mon Feb 1, 2027 is Mar 1-7: no holiday, so only plain long weekends.
+    assert send_deadlines(db(client), date(2027, 2, 1), outbox).sent == 0
+    assert outbox.sent == []
+
+
+def test_no_heads_up_for_a_break_already_saved_as_a_trip(client):
+    _, group_id = owner_with_group(client)
+    client.put("/me/reminders", json={"enabled": True})
+    saved = client.post(f"/groups/{group_id}/trips", json={"start_date": "2026-11-21", "end_date": "2026-11-29"})
+    assert saved.status_code == 201, saved.text
+    assert send_deadlines(db(client), MONDAY_BEFORE_THANKSGIVING_BRIDGE, outbox := Outbox()).sent == 0
+    assert outbox.sent == []
+
+
+def test_deadline_text_singular_and_link():
+    w = WindowOut(start=date(2026, 12, 24), end=date(2026, 12, 27), days=4, pto_cost={"Pat": 1}, score=4.0)
+    subject, body = deadline_text(w, "Pat's plan", "https://bridgeday.app")
+    assert subject == "BridgeDay · ask for Dec 24 – Dec 27 off by Dec 10"
+    assert "4 days off for 1 PTO day." in body and "Open Pat's plan to save it as a trip. https://bridgeday.app" in body
+
+
+def test_the_deadline_endpoint_needs_the_secret(client, monkeypatch):
+    monkeypatch.setattr(mailer, "send_email", Outbox())
+    monkeypatch.setenv("CRON_SECRET", "cron-secret")
+    assert client.post("/internal/send-deadline-alerts").status_code == 401
+    ok = client.post("/internal/send-deadline-alerts", headers={"Authorization": "Bearer cron-secret"})
+    assert ok.status_code == 200 and ok.json() == {"sent": 0, "failed": 0, "errors": []}

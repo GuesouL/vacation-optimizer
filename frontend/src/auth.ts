@@ -6,7 +6,7 @@
  * learns who's calling from the short-lived API token minted below.
  */
 import { SignJWT } from "jose";
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import type { Provider } from "next-auth/providers";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
@@ -21,6 +21,48 @@ export const API_AUDIENCE = "vacation-optimizer-api"; // must match backend auth
 
 const providers: Provider[] = [];
 if (process.env.AUTH_GOOGLE_ID) providers.push(Google); // reads AUTH_GOOGLE_ID / AUTH_GOOGLE_SECRET
+
+/** Why a code was refused. `code` ends up in the URL, so it's a word, never the detail. */
+class CodeRefused extends CredentialsSignin {
+  constructor(reason: "wrong" | "expired" | "unavailable") {
+    super();
+    this.code = reason;
+  }
+}
+
+// Sign in with an emailed 6-digit code, for people who'd rather not use Google.
+// The browser asks the API to email the code (POST /auth/email-code); this runs on
+// our server and asks the API whether the typed code is right. Only then do you get
+// a session. Matched by email, so it's the same account as Google with that address.
+providers.push(
+  Credentials({
+    id: "email-code",
+    name: "Email code",
+    credentials: { email: { type: "email" }, code: { type: "text" } },
+    async authorize(credentials) {
+      const email = String(credentials?.email ?? "").trim().toLowerCase();
+      const code = String(credentials?.code ?? "");
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+      let response: Response;
+      try {
+        response = await fetch(`${apiUrl}/auth/verify-code`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, code }),
+          cache: "no-store",
+        });
+      } catch {
+        throw new CodeRefused("unavailable"); // API asleep or down
+      }
+      if (response.ok) {
+        const verified = (await response.json()) as { email: string };
+        return { id: verified.email, email: verified.email, name: verified.email.split("@")[0] };
+      }
+      const detail = String(((await response.json().catch(() => ({}))) as { detail?: unknown }).detail ?? "");
+      throw new CodeRefused(response.status >= 500 ? "unavailable" : detail.includes("expired") ? "expired" : "wrong");
+    },
+  }),
+);
 
 // Type any email and you're in. For local development and screenshots only:
 // a production build ignores the flag, so it can never leak onto the live site.
@@ -53,6 +95,7 @@ export async function mintApiToken(email: string, name?: string | null): Promise
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers,
   session: { strategy: "jwt" },
+  pages: { signIn: "/signin" }, // our own page: Google, or an emailed code
   callbacks: {
     // Runs each time the browser asks for its session, so the token stays fresh.
     async session({ session, token }) {

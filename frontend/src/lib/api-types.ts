@@ -295,6 +295,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/email-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Code
+         * @description Email a fresh code. Answers the same whether or not an account exists, so
+         *     nobody can use this to find out who has signed up.
+         */
+        post: operations["send_code_auth_email_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/verify-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Code
+         * @description Check a code. Only the newest code for an address counts, and each code is
+         *     spent on success, so it can't be used twice.
+         */
+        post: operations["verify_code_auth_verify_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/try/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try Search
+         * @description Best breaks for the next year from a profile that isn't saved anywhere.
+         */
+        post: operations["try_search_try_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/groups/{group_id}/links": {
         parameters: {
             query?: never;
@@ -614,9 +676,28 @@ export interface paths {
         /**
          * Send Reminders
          * @description Called once a month by a scheduler (see .github/workflows/reminders.yml).
-         *     Guarded by a shared secret, not a user login: no person is behind this call.
          */
         post: operations["send_reminders_internal_send_reminders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/send-deadline-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Deadline Alerts
+         * @description Called every Monday by a scheduler (see .github/workflows/deadline-alerts.yml).
+         */
+        post: operations["send_deadline_alerts_internal_send_deadline_alerts_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -701,6 +782,13 @@ export interface components {
             name: string;
             kind: components["schemas"]["CalendarKind"];
         };
+        /** CodeIn */
+        CodeIn: {
+            /** Email */
+            email: string;
+            /** Code */
+            code: string;
+        };
         /** DigestOut */
         DigestOut: {
             /** Month */
@@ -738,6 +826,11 @@ export interface components {
          * @enum {string}
          */
         Effect: "DAY_OFF" | "BUSY" | "NOTE";
+        /** EmailIn */
+        EmailIn: {
+            /** Email */
+            email: string;
+        };
         /** EventIn */
         EventIn: {
             /**
@@ -1195,6 +1288,40 @@ export interface components {
              */
             excluded_titles?: string[];
         };
+        /** TrialIn */
+        TrialIn: {
+            /** Pto Balance */
+            pto_balance: number;
+            /**
+             * Work Week
+             * @description Mon=0 ... Sun=6
+             * @default [
+             *       0,
+             *       1,
+             *       2,
+             *       3,
+             *       4
+             *     ]
+             */
+            work_week?: number[];
+            /**
+             * Skipped Holidays
+             * @description Federal holidays their job doesn't give
+             * @default []
+             */
+            skipped_holidays?: string[];
+            /**
+             * Skipped Company Days
+             * @description Common company days they don't get
+             * @default []
+             */
+            skipped_company_days?: string[];
+            /** Pto Allowance */
+            pto_allowance?: number | null;
+            pto_renews_on?: components["schemas"]["RenewsOn"] | null;
+            /** Pto Carryover Max */
+            pto_carryover_max?: number | null;
+        };
         /** TripIn */
         TripIn: {
             /**
@@ -1247,6 +1374,11 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VerifiedOut */
+        VerifiedOut: {
+            /** Email */
+            email: string;
         };
         /** WindowOut */
         WindowOut: {
@@ -1826,6 +1958,103 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_code_auth_email_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_code_auth_verify_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerifiedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    try_search_try_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrialIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -2434,6 +2663,37 @@ export interface operations {
         };
     };
     send_reminders_internal_send_reminders_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_deadline_alerts_internal_send_deadline_alerts_post: {
         parameters: {
             query?: never;
             header?: {

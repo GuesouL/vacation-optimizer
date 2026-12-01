@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session, selectinload
 from . import orm
 from .engine import SortOrder, distinct_windows, find_windows
 from .loader import events_in_range, to_engine_person
-from .models import Window
+from .models import Person, Window
 from .schemas import SearchOut, WindowOut
 
 MAX_SEARCH_DAYS = 400  # about 13 months; keeps one search fast
@@ -123,7 +123,14 @@ def search_group(
     names = [m.person.name for m in group.members]
     for person, label in zip(people, public_names(names) if public else unique_labels(names)):
         person.name = label
-    result = find_windows(people, start, end, params.min_days, params.max_days, params.sort)
+    return rank(people, params)
+
+
+def rank(people: list[Person], params: SearchParams) -> SearchOut:
+    """Run the engine and shape its answer for the API. Shared by saved plans and the
+    no-account trial, so both rank breaks exactly the same way."""
+    params.check()
+    result = find_windows(people, params.start, params.end, params.min_days, params.max_days, params.sort)
     if params.distinct:  # one suggestion per real break, not five overlapping versions of it
         result.windows = distinct_windows(result.windows)
         result.free_long_weekends = distinct_windows(result.free_long_weekends)
