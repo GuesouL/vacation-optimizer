@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, type ReactNode } from "react";
 
 import { thanksgivingExample, type DayKind } from "@/lib/bridge";
@@ -33,7 +34,7 @@ const ALSO: [ReactNode, string, string][] = [
   [<><path d="M4 18a8 8 0 1 1 16 0" /><path d="M12 18l4-6" /></>, "PTO left", "after every booked trip"],
   [<><path d="M5 12h14" /><path d="M15 8l4 4-4 4" /><path d="M9 8L5 12l4 4" /></>, "Stretch a trip", "by a day on either end"],
   [<><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18" /></>, "School and busy bars", "on the calendar"],
-  [<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></>, "Monthly email", "with your PTO left"],
+  [<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></>, "Reminder emails", "with a date to book by"],
 ];
 
 function Icon({ children }: { children: ReactNode }) {
@@ -101,12 +102,12 @@ function BridgeExample() {
   );
 }
 
-export default function Landing({ onSignIn }: { onSignIn: () => void }) {
+export default function Landing({ onSignIn, onTry }: { onSignIn: () => void; onTry: () => void }) {
   return (
     <div className="flex w-full flex-col">
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-5 pt-12 md:border-b md:border-app-line md:px-6 md:py-5">
         <p className="font-display text-4xl font-bold tracking-tight md:text-2xl">BridgeDay</p>
-        <button onClick={onSignIn} className="hidden rounded-lg bg-app-btn px-4 py-2.5 font-semibold text-app-on-btn hover:bg-app-btn-hover md:block">
+        <button onClick={onSignIn} className="rounded-lg border border-app-line bg-app-surface px-4 py-2 font-semibold hover:border-app-muted md:py-2.5">
           Sign in
         </button>
       </header>
@@ -120,7 +121,8 @@ export default function Landing({ onSignIn }: { onSignIn: () => void }) {
             <p className="hidden text-[19px] leading-normal text-app-muted md:block">
               Spend PTO on the days that bridge a holiday to a weekend, and a 4 day spend turns into 9 days away.
             </p>
-            <button onClick={onSignIn} className={`mt-3 md:self-start ${btn}`}>Sign in to start</button>
+            <button onClick={onTry} className={`mt-3 md:self-start ${btn}`}>Try it, no sign-in</button>
+            <p className="text-[13px] text-app-muted">Free. Sign in later with Google or an email code to save your plan.</p>
           </div>
           <BridgeExample />
         </section>
@@ -156,10 +158,15 @@ export default function Landing({ onSignIn }: { onSignIn: () => void }) {
 
         <section className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:rounded-2xl md:bg-app-surface md:px-8 md:py-7">
           <h2 className="hidden font-display text-[26px] font-bold md:block">Your next bridge is already on the calendar.</h2>
-          <button onClick={onSignIn} className={btn}>Sign in to find yours</button>
+          <button onClick={onTry} className={btn}>Find yours, no sign-in</button>
           <p className="text-center text-[13px] text-app-muted md:hidden">Example uses US federal holidays only.</p>
         </section>
       </main>
+
+      <footer className="mx-auto w-full max-w-5xl border-t border-app-line px-5 py-6 text-sm text-app-muted md:px-6">
+        <Link href="/privacy" className="underline">Privacy</Link>
+        <span className="ml-3">No ads, no tracking, never sold.</span>
+      </footer>
     </div>
   );
 }

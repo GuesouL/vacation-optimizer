@@ -77,6 +77,8 @@ class Account(Base):
     reminders_on: Mapped[bool] = mapped_column(default=False, server_default=false())
     # "2026-11" once that month's reminder went out, so a retried job can't send it twice.
     last_reminder: Mapped[str | None] = mapped_column(String(7))
+    # "2026-W49" once that week's "book by" heads-up went out (same switch as the monthly email).
+    last_deadline_alert: Mapped[str | None] = mapped_column(String(8))
 
 
 class Person(Base):
@@ -298,4 +300,21 @@ class PdfRead(Base):
     account_id: Mapped[int | None] = mapped_column(ForeignKey("account.id", ondelete="SET NULL"), index=True)
     method: Mapped[str] = mapped_column(String(4))  # "TEXT" (free) or "AI" (Claude)
     events: Mapped[list[dict]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+
+class LoginCode(Base):
+    """A one-time sign-in code we emailed (the non-Google way in).
+
+    Only a keyed hash of the code is stored, like a shop that logs which key
+    was cut but never keeps a copy: a database leak doesn't hand anyone a code.
+    Rows are short-lived; a new code for the same email replaces the old one.
+    """
+
+    __tablename__ = "login_code"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(320), index=True)
+    code_hash: Mapped[str] = mapped_column(String(64))
+    attempts: Mapped[int] = mapped_column(SmallInteger, default=0, server_default=text("0"))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)

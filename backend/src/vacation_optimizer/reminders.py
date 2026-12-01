@@ -90,7 +90,7 @@ def digest_text(digest: DigestOut, plan_name: str, link: str = "") -> tuple[str,
     if not digest.breaks and not digest.free_weekends:
         lines.append(f"No good breaks start in {digest.month}. We'll check again next month.")
     lines += ["", f"Open {plan_name} to save one." + (f" {link}" if link else "")]
-    lines += ["", "You get this because you turned on BridgeDay's monthly reminders in Settings. Turn them off there any time."]
+    lines += ["", "You get this because you turned on BridgeDay's reminders in Settings. Turn them off there any time."]
     return subject, "\n".join(lines).strip()
 
 
@@ -153,12 +153,8 @@ def send_due(session, today: date, send: Callable[[str, str, str], None]) -> Sen
     return SendResult(sent=sent, failed=failed, errors=errors)
 
 
-@router.post("/internal/send-reminders")
-def send_reminders(
-    session: DB, today: Today, response: Response, authorization: Annotated[str | None, Header()] = None
-) -> SendResult:
-    """Called once a month by a scheduler (see .github/workflows/reminders.yml).
-    Guarded by a shared secret, not a user login: no person is behind this call."""
+def check_cron_secret(authorization: str | None) -> None:
+    """Scheduler calls are guarded by a shared secret, not a user login: no person is behind them."""
     secret = os.environ.get("CRON_SECRET")
     if not secret:
         raise HTTPException(500, "CRON_SECRET is not set on the server")  # fail closed
@@ -166,9 +162,115 @@ def send_reminders(
     # secret can't be guessed one character at a time by timing responses.
     if not hmac.compare_digest(authorization or "", f"Bearer {secret}"):
         raise HTTPException(401, "Not allowed")
-    result = send_due(session, today, mailer.send_email)
+
+
+def red_if_failed(result: SendResult, response: Response) -> SendResult:
     if result.failed:
         # Answer 502 so the scheduled job turns red. A green run that quietly sent nothing
         # is the worst way for this to fail: nobody would know to look.
         response.status_code = 502
     return result
+
+
+@router.post("/internal/send-reminders")
+def send_reminders(
+    session: DB, today: Today, response: Response, authorization: Annotated[str | None, Header()] = None
+) -> SendResult:
+    """Called once a month by a scheduler (see .github/workflows/reminders.yml)."""
+    check_cron_secret(authorization)
+    return red_if_failed(send_due(session, today, mailer.send_email), response)
+
+
+# --- "Book by" heads-ups ----------------------------------------------------
+#
+# The monthly email says what's coming. This one says what's about to be missed:
+# once a week, if a good break starts in about four weeks and you haven't saved it
+# as a trip, you get one short email with the date to ask your boss by.
+# Same opt-in switch as the monthly email; the email says so.
+
+LEAD = timedelta(days=28)  # alert when a break is four weeks out...
+NOTICE = timedelta(days=14)  # ...because most jobs want two weeks' notice, which leaves two to decide
+# Only real bridges: better than plain "take a Friday off" (3 days for 1 PTO day),
+# which is always there and not worth an email.
+MIN_SCORE = 3.5
+
+
+def week_key(day: date) -> str:
+    year, week, _ = day.isocalendar()
+    return f"{year}-W{week:02d}"
+
+
+def deadline_pick(session, group: orm.Group, today: date) -> WindowOut | None:
+    """The best-value break starting 28 to 34 days from today (this run's week), that
+    costs PTO, is a real bridge, and isn't already saved as one of the group's trips.
+    A weekly run looks at each week exactly once, so a break is flagged once."""
+    first, last = today + LEAD, today + LEAD + timedelta(days=6)
+    result = search_group(session, group, SearchParams(start=first, end=last + timedelta(days=16), limit=50))
+    saved = session.scalars(select(orm.Trip).where(orm.Trip.group_id == group.id)).all()
+
+    def overlaps_trip(w: WindowOut) -> bool:
+        return any(t.start_date <= w.end and w.start <= t.end_date for t in saved)
+
+    for w in result.windows:  # already ranked best value first
+        if first <= w.start <= last and (w.score or 0) >= MIN_SCORE and not overlaps_trip(w):
+            return w
+    return None
+
+
+def deadline_text(w: WindowOut, plan_name: str, link: str = "") -> tuple[str, str]:
+    ask_by = w.start - NOTICE
+    cost = max(w.pto_cost.values(), default=0)
+    when = f"{ask_by:%A}, {ask_by:%b} {ask_by.day}"
+    subject = f"BridgeDay · ask for {short_range(w)} off by {ask_by:%b} {ask_by.day}"
+    lines = [
+        f"{short_range(w)} is {w.days} days off for {cost} PTO day{'s' if cost != 1 else ''}.",
+        f"It starts in four weeks. Most jobs want two weeks' notice, so ask by {when}.",
+        "",
+        f"Open {plan_name} to save it as a trip." + (f" {link}" if link else ""),
+        "",
+        "You get this because you turned on BridgeDay's reminders in Settings. Turn them off there any time.",
+    ]
+    return subject, "\n".join(lines)
+
+
+def send_deadlines(session, today: date, send: Callable[[str, str, str], None]) -> SendResult:
+    """One heads-up per opted-in account per week at most, and only when there's a break
+    worth flagging. Like send_due, each send is its own attempt and is recorded only after it worked."""
+    week = week_key(today)
+    link = os.environ.get("APP_URL", "")
+    accounts = session.scalars(
+        select(orm.Account).where(
+            orm.Account.reminders_on,
+            (orm.Account.last_deadline_alert.is_(None)) | (orm.Account.last_deadline_alert != week),
+        )
+    ).all()
+    sent = failed = 0
+    errors: list[str] = []
+    for account in accounts:
+        groups = my_groups(session, account)
+        if not groups:
+            continue
+        group = groups[0]
+        try:
+            pick = deadline_pick(session, load_group(session, group.id), today)
+            if pick is None:
+                continue  # nothing worth an email this week; most weeks are like this
+            send(account.email, *deadline_text(pick, group.name, link))
+        except Exception as exc:
+            log.exception("deadline alert failed for account %s", account.id)
+            errors.append(f"account {account.id}: {exc}"[:400])
+            failed += 1
+            continue
+        account.last_deadline_alert = week
+        session.commit()
+        sent += 1
+    return SendResult(sent=sent, failed=failed, errors=errors)
+
+
+@router.post("/internal/send-deadline-alerts")
+def send_deadline_alerts(
+    session: DB, today: Today, response: Response, authorization: Annotated[str | None, Header()] = None
+) -> SendResult:
+    """Called every Monday by a scheduler (see .github/workflows/deadline-alerts.yml)."""
+    check_cron_secret(authorization)
+    return red_if_failed(send_deadlines(session, today, mailer.send_email), response)

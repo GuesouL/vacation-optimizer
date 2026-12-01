@@ -12,7 +12,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import districts, orm, pdf_calendar, pdf_preview, reminders, schedule, sharing, trips
+from . import districts, login, orm, pdf_calendar, pdf_preview, reminders, schedule, sharing, trial, trips
 from .access import (
     can_see_group,
     manages,
@@ -299,6 +299,8 @@ def optimize(
     return search_group(session, group, params)
 
 
+app.include_router(login.router)
+app.include_router(trial.router)
 app.include_router(sharing.router)
 app.include_router(trips.router)
 app.include_router(schedule.router)

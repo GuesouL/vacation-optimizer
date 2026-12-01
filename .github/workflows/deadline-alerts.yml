@@ -1,0 +1,20 @@
+name: book-by alerts
+
+# Every Monday: email anyone with reminders on whose best bridge starts in four weeks,
+# so they can ask for the time off with two weeks' notice to spare.
+# Same secrets and wake-up retries as reminders.yml.
+on:
+  schedule:
+    - cron: "0 16 * * 1" # Mondays 16:00 UTC (8 or 9 a.m. Pacific)
+  workflow_dispatch: # the "Run workflow" button, for a test send
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask the API to send this week's book-by alerts
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --max-time 120 --retry 3 --retry-delay 20 --retry-all-errors \
+            -X POST "${{ secrets.API_URL }}/internal/send-deadline-alerts" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"

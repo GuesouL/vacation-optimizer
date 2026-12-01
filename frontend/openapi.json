@@ -897,6 +897,116 @@
         }
       }
     },
+    "/auth/email-code": {
+      "post": {
+        "summary": "Send Code",
+        "description": "Email a fresh code. Answers the same whether or not an account exists, so\nnobody can use this to find out who has signed up.",
+        "operationId": "send_code_auth_email_code_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/verify-code": {
+      "post": {
+        "summary": "Verify Code",
+        "description": "Check a code. Only the newest code for an address counts, and each code is\nspent on success, so it can't be used twice.",
+        "operationId": "verify_code_auth_verify_code_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifiedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/try/search": {
+      "post": {
+        "summary": "Try Search",
+        "description": "Best breaks for the next year from a profile that isn't saved anywhere.",
+        "operationId": "try_search_try_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrialIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/groups/{group_id}/links": {
       "post": {
         "summary": "Create Link",
@@ -1860,8 +1970,55 @@
     "/internal/send-reminders": {
       "post": {
         "summary": "Send Reminders",
-        "description": "Called once a month by a scheduler (see .github/workflows/reminders.yml).\nGuarded by a shared secret, not a user login: no person is behind this call.",
+        "description": "Called once a month by a scheduler (see .github/workflows/reminders.yml).",
         "operationId": "send_reminders_internal_send_reminders_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/send-deadline-alerts": {
+      "post": {
+        "summary": "Send Deadline Alerts",
+        "description": "Called every Monday by a scheduler (see .github/workflows/deadline-alerts.yml).",
+        "operationId": "send_deadline_alerts_internal_send_deadline_alerts_post",
         "parameters": [
           {
             "name": "authorization",
@@ -2124,6 +2281,27 @@
         ],
         "title": "CalendarOut"
       },
+      "CodeIn": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "title": "Email"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "code"
+        ],
+        "title": "CodeIn"
+      },
       "DigestOut": {
         "properties": {
           "month": {
@@ -2237,6 +2415,20 @@
           "NOTE"
         ],
         "title": "Effect"
+      },
+      "EmailIn": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "EmailIn"
       },
       "EventIn": {
         "properties": {
@@ -3405,6 +3597,94 @@
         ],
         "title": "SubscribeIn"
       },
+      "TrialIn": {
+        "properties": {
+          "pto_balance": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 0.0,
+            "title": "Pto Balance"
+          },
+          "work_week": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "minItems": 1,
+            "title": "Work Week",
+            "description": "Mon=0 ... Sun=6",
+            "default": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          "skipped_holidays": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Skipped Holidays",
+            "description": "Federal holidays their job doesn't give",
+            "default": []
+          },
+          "skipped_company_days": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Skipped Company Days",
+            "description": "Common company days they don't get",
+            "default": []
+          },
+          "pto_allowance": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 365.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pto Allowance"
+          },
+          "pto_renews_on": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RenewsOn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pto_carryover_max": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 365.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pto Carryover Max"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pto_balance"
+        ],
+        "title": "TrialIn"
+      },
       "TripIn": {
         "properties": {
           "start_date": {
@@ -3536,6 +3816,19 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VerifiedOut": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "VerifiedOut"
       },
       "WindowOut": {
         "properties": {
