@@ -138,4 +138,5 @@ def rank(people: list[Person], params: SearchParams) -> SearchOut:
         windows=[window_out(w) for w in result.windows[: params.limit]],
         free_long_weekends=[window_out(w) for w in result.free_long_weekends[: params.limit]],
         message=result.message,
+        blocked_by=result.blocked_by,
     )

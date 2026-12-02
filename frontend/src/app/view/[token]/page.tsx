@@ -6,10 +6,11 @@ import { useEffect, useState } from "react";
 import { ErrorNote } from "@/components/ProfileForm";
 import WindowList from "@/components/WindowList";
 import { api, errorMessage, type Window } from "@/lib/api";
+import { nothingFits } from "@/lib/people";
 import { describeCost } from "@/lib/costs";
 import { addDays, today } from "@/lib/dates";
 
-type SharedView = { group_name: string; people: string[]; search: { windows: Window[]; free_long_weekends: Window[] } };
+type SharedView = { group_name: string; people: string[]; search: { windows: Window[]; free_long_weekends: Window[]; blocked_by?: string[] } };
 
 /** Read-only plan for a view link. No sign-in, first names and dates only. */
 export default function ViewPage() {
@@ -41,7 +42,7 @@ export default function ViewPage() {
       <p className="mt-2 text-app-muted">With {view.people.join(", ")}</p>
       <WindowList
         title="Best breaks for everyone"
-        empty="No break fits everyone in the next 12 months."
+        empty={nothingFits(view.search.blocked_by, "No break fits everyone in the next 12 months.", false)}
         windows={view.search.windows}
         selected={selected}
         onSelect={setSelected}

@@ -151,3 +151,6 @@ class SearchResult:
     windows: list[Window]  # cost PTO, ranked
     free_long_weekends: list[Window]  # cost nobody any PTO, earliest first
     message: str | None = None
+    # When nothing fits: the people who can't take any break even on their own, like
+    # a kid whose school calendar has no dates. One of them empties the whole search.
+    blocked_by: list[str] = field(default_factory=list)

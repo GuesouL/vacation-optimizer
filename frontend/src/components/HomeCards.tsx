@@ -94,6 +94,7 @@ export function FreeCard(props: {
   holidays: Map<ISODate, string>;
   marks: Map<ISODate, DayMark>;
   onPick: (w: Window) => void;
+  empty?: string; // what to say when nothing fits, e.g. who's blocking
 }) {
   const [more, setMore] = useState(false);
   const next = soonest(props.windows);
@@ -108,7 +109,7 @@ export function FreeCard(props: {
         <Avatars names={props.people} />
       </div>
       {!first ? (
-        <p className="mt-2 text-sm text-app-muted">No break fits everyone in the next 12 months.</p>
+        <p className="mt-2 text-sm text-app-muted">{props.empty ?? "No break fits everyone in the next 12 months."}</p>
       ) : (
         <>
           <button onClick={() => props.onPick(first)} className="mt-2 flex w-full items-center justify-between gap-2 text-left">
@@ -164,6 +165,7 @@ export function FreeSide(props: {
   holidays: Map<ISODate, string>;
   marks: Map<ISODate, DayMark>;
   onPick: (w: Window) => void;
+  empty?: string; // what to say when nothing fits, e.g. who's blocking
 }) {
   const next = soonest(props.windows);
   return (
@@ -173,7 +175,7 @@ export function FreeSide(props: {
         <Avatars names={props.people} />
       </div>
       {next.length === 0 ? (
-        <p className="mt-2 text-sm text-app-muted">No break fits everyone in the next 12 months.</p>
+        <p className="mt-2 text-sm text-app-muted">{props.empty ?? "No break fits everyone in the next 12 months."}</p>
       ) : (
         <ul className="mt-3 divide-y divide-app-line">
           {next.map((w) => (
