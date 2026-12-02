@@ -137,6 +137,7 @@ def find_windows(
     min_days: int = 3,
     max_days: int = 16,
     sort: SortOrder = "best_value",
+    explain: bool = True,
 ) -> SearchResult:
     total_days = (end - start).days + 1
     if len({p.name for p in people}) != len(people):
@@ -196,9 +197,30 @@ def find_windows(
         paid.sort(key=lambda w: (-w.score, w.start, -w.days))
 
     message = None
+    blocked_by: list[str] = []
     if not paid and not free:
         message = "No window fits everyone in this date range."
-    return SearchResult(paid, free, message)
+        if explain and len(people) > 1:
+            blocked_by = blockers(people, start, end, min_days, max_days)
+            if blocked_by:
+                message = f"{' and '.join(blocked_by)} can't take any break in this date range, so none fits everyone."
+    return SearchResult(paid, free, message, blocked_by)
+
+
+def blockers(people: list[Person], start: date, end: date, min_days: int, max_days: int) -> list[str]:
+    """Who can't take a single break on their own. Only asked when a group search came back
+    empty, so it costs nothing on a normal search.
+
+    Like a parallel circuit that's dead: test each branch alone to find the open one.
+    The usual culprit is a kid with an empty school calendar: every weekday reads as a
+    school day, so no 3-day stretch is ever free and every group window fails on them.
+    """
+    stuck = []
+    for person in people:
+        alone = find_windows([person], start, end, min_days, max_days, explain=False)
+        if not alone.windows and not alone.free_long_weekends:
+            stuck.append(person.name)
+    return stuck
 
 
 def distinct_windows(windows: list[Window]) -> list[Window]:

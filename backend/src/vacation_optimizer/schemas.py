@@ -338,6 +338,9 @@ class SearchOut(BaseModel):
     windows: list[WindowOut]
     free_long_weekends: list[WindowOut]
     message: str | None
+    # Set only when nothing fits: who can't take any break on their own (e.g. a kid
+    # whose school calendar has no dates yet), so the app can say what to fix.
+    blocked_by: list[str] = []
 
 
 class LinkIn(BaseModel):

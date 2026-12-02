@@ -1261,6 +1261,11 @@ export interface components {
             free_long_weekends: components["schemas"]["WindowOut"][];
             /** Message */
             message: string | null;
+            /**
+             * Blocked By
+             * @default []
+             */
+            blocked_by?: string[];
         };
         /** SendResult */
         SendResult: {

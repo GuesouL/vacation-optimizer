@@ -280,3 +280,38 @@ def test_a_trip_across_renewal_eats_into_its_own_carryover(make_adult):
     assert find(find_windows([alice], YEAR_START, YEAR_END, sort="longest").windows, *trip) is None
     richer = make_adult("Alice", 9, pto_allowance=2, pto_carryover_max=5)  # 9 - 4 = 5 carry: 2 + 5 = 7
     assert find(find_windows([richer], YEAR_START, YEAR_END, sort="longest").windows, *trip).pto_cost == {"Alice": 9}
+
+
+def test_empty_school_calendar_names_the_kid_who_blocks_everything(make_adult):
+    """A kid added with "my school isn't listed" starts with an empty calendar. Every
+    weekday then reads as a school day, so nothing fits the family. The search must
+    say who's blocking, not just "nothing fits"."""
+    parent = make_adult("Parent", 15)
+    listed = Person("Lisa", None, calendars=[Calendar("School", [
+        CalendarEvent(date(2026, 12, 24), date(2027, 1, 1), Effect.DAY_OFF, "Winter Recess"),
+    ])])
+    empty = Person("Jenny", None, calendars=[Calendar("Jenny's school", [])])
+
+    result = find_windows([parent, listed, empty], date(2026, 12, 1), date(2027, 11, 30))
+    assert result.windows == [] and result.free_long_weekends == []
+    assert result.blocked_by == ["Jenny"]
+    assert "Jenny" in result.message
+
+    # Without Jenny the same family gets Winter Recess, so she really was the only blocker.
+    assert find_windows([parent, listed], date(2026, 12, 1), date(2027, 11, 30)).windows
+
+
+def test_blocked_by_stays_empty_when_everyone_fits_alone():
+    """Two kids whose breaks never line up: each can take one alone, so nobody is
+    "the" blocker and nobody gets blamed. The plain "nothing fits" message stays."""
+    def kid(name, first, last):
+        return Person(name, None, calendars=[Calendar("School", [
+            CalendarEvent(first, last, Effect.DAY_OFF, "Break"),
+        ])])
+
+    a = kid("A", date(2027, 3, 1), date(2027, 3, 5))
+    b = kid("B", date(2027, 3, 8), date(2027, 3, 12))
+    result = find_windows([a, b], date(2027, 3, 1), date(2027, 3, 12))
+    assert result.windows == [] and result.free_long_weekends == []
+    assert result.blocked_by == []
+    assert result.message == "No window fits everyone in this date range."

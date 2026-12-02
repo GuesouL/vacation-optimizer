@@ -18,6 +18,7 @@ import { ErrorNote } from "@/components/ProfileForm";
 import SharePanel from "@/components/SharePanel";
 import { textLink } from "@/components/ui";
 import { api, errorMessage, type Group, type Me, type PersonSchedule, type Search, type Trip, type Window } from "@/lib/api";
+import { nothingFits } from "@/lib/people";
 import { addDays, type ISODate, today } from "@/lib/dates";
 import { federalSkips, holidaysIn, holidaysYouGet, skipsOn } from "@/lib/holidays";
 import { loadHidden, saveHidden } from "@/lib/preferences";
@@ -234,6 +235,11 @@ function Plan() {
   const known = group.people.map((p) => p.pto_left).filter((n): n is number => n != null);
   const ptoBudget = solo ? (person?.pto_left ?? 0) : known.length ? Math.min(...known) : 0;
 
+  // When nothing fits, say who's blocking (e.g. a kid whose school calendar has no dates).
+  const emptyText = solo
+    ? "No breaks fit your PTO in the next 12 months."
+    : nothingFits(search.blocked_by, "No break fits everyone in the next 12 months.");
+
   // Good breaks you haven't saved yet: tinted on the calendars and the ribbon.
   const picks = search.windows.filter((w) => !isSaved(trips, w.start, w.end));
 
@@ -296,6 +302,7 @@ function Plan() {
                 people={group.people.map((p) => p.name)}
                 holidays={holidays}
                 marks={marks}
+                empty={emptyText}
                 onPick={(w) => {
                   if (!showBreak(w)) openTab("breaks"); // laptops: its detail panel is on Breaks
                 }}
@@ -311,7 +318,7 @@ function Plan() {
           <BestPickCard
             // The best break you haven't saved yet; saved ones are already in Your trips.
             window={search.windows.find((w) => !isSaved(trips, w.start, w.end))}
-            empty={solo ? "No breaks fit your PTO in the next 12 months." : "No break fits everyone in the next 12 months."}
+            empty={emptyText}
             onPick={(w) => {
               if (!showBreak(w)) openTab("breaks");
             }}
@@ -338,6 +345,7 @@ function Plan() {
             people={group.people.map((p) => p.name)}
             holidays={holidays}
             marks={marks}
+            empty={emptyText}
             onPick={(w) => {
               setSelected(w);
               openTab("breaks");
@@ -360,7 +368,7 @@ function Plan() {
             trips={trips}
             holidays={holidays}
             marks={marks}
-            empty={solo ? "No breaks fit your PTO in the next 12 months." : "No break fits everyone in the next 12 months."}
+            empty={emptyText}
             onSelect={showBreak}
           />
         </section>
