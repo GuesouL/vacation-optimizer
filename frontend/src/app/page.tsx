@@ -9,6 +9,7 @@ import ProfileForm, { ErrorNote } from "@/components/ProfileForm";
 import { api, errorMessage, type Me } from "@/lib/api";
 import { ensureSelf, type Profile } from "@/lib/profile";
 import { takePending } from "@/lib/trial";
+import Logo from "@/components/Logo";
 
 export default function Home() {
   const router = useRouter();
@@ -50,7 +51,7 @@ export default function Home() {
 
   return (
     <main className="mx-auto w-full max-w-md px-4 py-12">
-      <h1 className="text-3xl font-semibold tracking-tight">BridgeDay</h1>
+      <h1><Logo height={44} /></h1>
       <p className="mt-2 text-app-muted">
         Find the most days off for the fewest PTO days.
       </p>

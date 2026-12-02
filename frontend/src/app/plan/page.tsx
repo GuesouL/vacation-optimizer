@@ -25,6 +25,7 @@ import { describePtoLeft } from "@/lib/profile";
 import { isSaved, nextRenewal } from "@/lib/trips";
 import { buildDayMarks } from "@/lib/schedule";
 import { parseTab, type Tab, TABS, tabQuery } from "@/lib/tabs";
+import Logo from "@/components/Logo";
 
 type Sort = "best_value" | "longest";
 
@@ -436,13 +437,16 @@ function Plan() {
       {/* Laptops: a full-width band, plan name left, tabs centered, PTO left and the gear right. */}
       <header className="md:border-b md:border-app-line md:bg-app-surface">
         <div className="mx-auto grid w-full max-w-6xl grid-cols-[1fr_auto] items-center gap-4 px-4 pt-8 md:grid-cols-[1fr_auto_1fr] md:py-3 md:pt-3">
-          <div>
+          <div className="flex items-center gap-3">
+            <Logo kind="symbol" height={28} className="h-7 w-auto shrink-0" />
+            <div>
             {/* Phones name the tab you're on (the tab bar is at the bottom); laptops keep the plan's name. */}
             <h1 className="font-display text-2xl font-bold tracking-tight md:text-xl">
               <span className="md:hidden">{tab === "home" ? planTitle : TABS.find((t) => t.id === tab)?.label}</span>
               <span className="hidden md:inline">{planTitle}</span>
             </h1>
             {ptoLine && <p className="mt-0.5 text-sm text-app-muted md:hidden">{ptoLine}</p>}
+            </div>
           </div>
           <div className="hidden md:block"><TabNav current={tab} onChange={openTab} /></div>
           <div className="flex items-center justify-end gap-3 text-sm">
