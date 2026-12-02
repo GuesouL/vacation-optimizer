@@ -84,7 +84,7 @@ function SignIn() {
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-col px-5 py-12">
-      <Link href="/" aria-label="BridgeDay home" className="self-start"><Logo height={36} /></Link>
+      <Link href="/" aria-label="BridgeDay home" className="self-start"><Logo height={48} className="h-12 w-auto" /></Link>
       <h1 className="mt-8 font-display text-3xl font-bold tracking-tight">Sign in</h1>
       <p className="mt-2 text-app-muted">New here? Signing in creates your account.</p>
 

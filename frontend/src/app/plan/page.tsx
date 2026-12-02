@@ -11,6 +11,7 @@ import BreakDetail, { BreakSheet } from "@/components/BreakDetail";
 import { TabBar, TabNav } from "@/components/PlanTabs";
 import BreakList, { type View } from "@/components/BreakList";
 import { BestPickCard, FreeCard, FreeSide, StretchCard, TripsCard } from "@/components/HomeCards";
+import CalendarLegend from "@/components/CalendarLegend";
 import HomeCalendar from "@/components/HomeCalendar";
 import MonthCalendar from "@/components/MonthCalendar";
 import PeopleList, { type Opened } from "@/components/PeopleList";
@@ -243,23 +244,7 @@ function Plan() {
   // Good breaks you haven't saved yet: tinted on the calendars and the ribbon.
   const picks = search.windows.filter((w) => !isSaved(trips, w.start, w.end));
 
-  // The mockup's legend: small squares, in the same order everywhere.
-  const swatch = "inline-block h-2.5 w-2.5 rounded-[3px]";
-  const legend = (
-    <p className="mt-4 flex flex-wrap gap-x-3 gap-y-2 text-xs text-app-muted">
-      <span className="inline-flex items-center gap-1"><i className={`${swatch} bg-app-strong`} />Your PTO</span>
-      <span className="inline-flex items-center gap-1"><i className={`${swatch} bg-app-accent`} />Trip</span>
-      <span className="inline-flex items-center gap-1"><i className={`${swatch} bg-app-soft`} />Good pick</span>
-      <span className="inline-flex items-center gap-1"><i className={`${swatch} rounded-full bg-app-holiday`} />Holiday</span>
-      {marks.size > 0 && (
-        <>
-          <span className="inline-flex items-center gap-1"><i className="inline-block h-1 w-2.5 rounded-sm bg-app-school" />No school</span>
-          <span className="inline-flex items-center gap-1"><i className="inline-block h-1 w-2.5 rounded-sm bg-app-busy" />Busy</span>
-          <span className="inline-flex items-center gap-1"><i className="inline-block h-[7px] w-[7px] rounded-full border border-app-note" />Half day / note</span>
-        </>
-      )}
-    </p>
-  );
+  const legend = <CalendarLegend schedules={marks.size > 0} />;
 
   const detailProps = {
     groupId: group.id,
