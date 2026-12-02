@@ -105,3 +105,44 @@ def test_unconfigured_email_says_so(client, monkeypatch):
     monkeypatch.delenv("RESEND_API_KEY", raising=False)
     response = client.post("/auth/email-code", json={"email": "sam@example.com"})
     assert response.status_code == 503
+
+
+# App Review demo login: a fixed address and long code, set only on the server.
+
+REVIEWER = "review@bridgeday.app"
+REVIEW_CODE = "4815162342"
+
+
+@pytest.fixture
+def review_on(monkeypatch):
+    monkeypatch.setenv("REVIEW_LOGIN_EMAIL", REVIEWER)
+    monkeypatch.setenv("REVIEW_LOGIN_CODE", REVIEW_CODE)
+
+
+def test_review_login_skips_the_email_and_takes_the_fixed_code(client, outbox, review_on):
+    assert client.post("/auth/email-code", json={"email": "Review@BridgeDay.app"}).status_code == 204
+    assert outbox == []  # no email for the reviewer
+    ok = client.post("/auth/verify-code", json={"email": REVIEWER, "code": "48151 62342"})
+    assert ok.status_code == 200 and ok.json() == {"email": REVIEWER}
+    # Not spent: the reviewer can sign in again, as often as they test.
+    assert client.post("/auth/verify-code", json={"email": REVIEWER, "code": REVIEW_CODE}).status_code == 200
+
+
+def test_review_login_refuses_wrong_codes_and_caps_guesses(client, review_on):
+    for _ in range(login.REVIEW_TRIES_PER_MINUTE):
+        assert client.post("/auth/verify-code", json={"email": REVIEWER, "code": "0000000000"}).status_code == 400
+    # Out of tries for this minute: even the right code waits.
+    assert client.post("/auth/verify-code", json={"email": REVIEWER, "code": REVIEW_CODE}).status_code == 400
+
+
+def test_review_code_only_opens_the_review_address(client, outbox, review_on):
+    assert client.post("/auth/verify-code", json={"email": "sam@example.com", "code": REVIEW_CODE}).status_code == 400
+
+
+@pytest.mark.parametrize("code", ["", "123456", "letters-and-123456789"])
+def test_review_login_stays_off_with_a_missing_or_weak_code(client, outbox, monkeypatch, code):
+    monkeypatch.setenv("REVIEW_LOGIN_EMAIL", REVIEWER)
+    monkeypatch.setenv("REVIEW_LOGIN_CODE", code)
+    assert login.review_login() is None
+    client.post("/auth/email-code", json={"email": REVIEWER})
+    assert len(outbox) == 1  # treated like anyone else: a real emailed code

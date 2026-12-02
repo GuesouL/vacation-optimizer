@@ -74,8 +74,11 @@ def client(db_engine, monkeypatch):
 @pytest.fixture(autouse=True)
 def fresh_rate_limits():
     """Rate-limit counters live in memory, so each test starts with an empty count."""
+    from vacation_optimizer.login import review_tries
     from vacation_optimizer.ratelimit import trial_hits
 
     trial_hits.reset()
+    review_tries.reset()
     yield
     trial_hits.reset()
+    review_tries.reset()
