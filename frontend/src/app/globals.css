@@ -9,18 +9,18 @@
 :root {
   color-scheme: light; /* keeps native inputs and scrollbars light too */
   --background: #a9d1ca;         /* lagoon teal page */
-  --foreground: #0f2e2a;
+  --foreground: #1b4f5f;         /* logo teal: 5.4:1 on the page, 4.6:1 on tiles */
   --app-surface: #eef7f5;        /* cards, inputs, tab bars */
   --app-tile: #92c2ba;           /* weekend/holiday cells, chips, toggles */
   --app-line: #8dbab2;           /* borders, dividers */
   --app-muted: #2e4e49;          /* secondary text, inactive tabs */
   --app-link: #3c4da0;           /* text links and badges */
 
-  --app-accent: #d98a1c;         /* marigold: the selected trip, active tab */
-  --app-on-accent: #1e2a1d;
+  --app-accent: #e88638;         /* logo orange: the selected trip, active tab, buttons */
+  --app-on-accent: #1e2a1d;      /* near-black, 5.6:1 on the orange (logo teal would be 3.4:1, too faint) */
   --app-btn: var(--app-accent);  /* buttons get their own token so they can diverge */
   --app-on-btn: var(--app-on-accent);
-  --app-btn-hover: #e8a03c;
+  --app-btn-hover: #f09a55;
   --app-strong: #3c4da0;         /* periwinkle: PTO days you spend */
   --app-on-strong: #ffffff;
   --app-soft: #f6e3b8;           /* picked card, saved trips, info panels */
