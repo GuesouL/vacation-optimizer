@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import "./globals.css";
 import Providers from "./providers";
@@ -12,6 +12,14 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://bridgeday.app"),
   title: "BridgeDay",
   description: "Find the most days off for the fewest PTO days.",
+};
+
+// "cover" lets the page draw under the iPhone's notch and home bar, and turns on the
+// env(safe-area-inset-*) values the CSS uses to keep text and buttons clear of them.
+// Needed for the iPhone app; in Safari the insets are usually 0, so nothing moves.
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  themeColor: "#a9d1ca",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -1,0 +1,17 @@
+{
+  "name": "bridgeday-ios",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BridgeDay for iPhone: a Capacitor shell around https://bridgeday.app",
+  "scripts": {
+    "sync": "cap sync ios",
+    "open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.3.7",
+    "@capacitor/ios": "8.3.7"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.3.7"
+  }
+}

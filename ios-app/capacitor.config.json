@@ -1,0 +1,14 @@
+{
+  "appId": "app.bridgeday",
+  "appName": "BridgeDay",
+  "webDir": "www",
+  "server": {
+    "url": "https://bridgeday.app/plan",
+    "errorPath": "offline.html"
+  },
+  "ios": {
+    "appendUserAgent": "BridgeDayApp/1.0",
+    "contentInset": "never",
+    "backgroundColor": "#a9d1ca"
+  }
+}

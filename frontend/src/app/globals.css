@@ -95,4 +95,6 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-figtree), system-ui, sans-serif;
+  /* Keep the top of every page below the iPhone's status bar and notch (0 in a normal browser tab). */
+  padding-top: env(safe-area-inset-top);
 }
