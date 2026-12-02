@@ -165,6 +165,7 @@ export default function Landing({ onSignIn, onTry }: { onSignIn: () => void; onT
 
       <footer className="mx-auto w-full max-w-5xl border-t border-app-line px-5 py-6 text-sm text-app-muted md:px-6">
         <Link href="/privacy" className="underline">Privacy</Link>
+        <Link href="/terms" className="ml-3 underline">Terms</Link>
         <span className="ml-3">No ads, no tracking, never sold.</span>
       </footer>
     </div>

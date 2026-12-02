@@ -137,6 +137,21 @@
             "HTTPBearer": []
           }
         ]
+      },
+      "delete": {
+        "summary": "Delete Me",
+        "description": "Delete your account for good. There's no undo: the app asks twice before calling this.",
+        "operationId": "delete_me_me_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/people": {

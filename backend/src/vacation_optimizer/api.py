@@ -12,7 +12,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import districts, login, orm, pdf_calendar, pdf_preview, reminders, schedule, sharing, trial, trips
+from . import account, districts, login, monitoring, orm, pdf_calendar, pdf_preview, reminders, schedule, sharing, trial, trips
 from .access import (
     can_see_group,
     manages,
@@ -51,6 +51,9 @@ from .schemas import (
 from .search import SearchParams, load_group, search_group
 from .trips import Today
 
+# Before the app exists, so Sentry's FastAPI integration can hook in.
+_sentry_on = monitoring.start()
+
 app = FastAPI(title="BridgeDay")
 
 # Our own log lines (vacation_optimizer.*) go to the server output at INFO and up, so they
@@ -63,6 +66,7 @@ if not log.handlers:
     log.setLevel(logging.INFO)
 # One line at startup says whether PDF scans can be read, and if not, which setting is missing.
 log.info("PDF AI reader: %s", pdf_calendar.ai_status()[1])
+log.info("Error reports to Sentry: %s", "on" if _sentry_on else "off (set SENTRY_DSN to turn on)")
 
 # Browsers block a page on one address (localhost:3000) from calling an API on
 # another (localhost:8000) unless the API says that page is allowed. That's CORS.
@@ -299,6 +303,7 @@ def optimize(
     return search_group(session, group, params)
 
 
+app.include_router(account.router)
 app.include_router(login.router)
 app.include_router(trial.router)
 app.include_router(sharing.router)
