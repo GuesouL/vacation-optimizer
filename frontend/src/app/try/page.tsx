@@ -10,6 +10,7 @@ import { api, type Search, type Window } from "@/lib/api";
 import { describeCost } from "@/lib/costs";
 import type { Profile } from "@/lib/profile";
 import { savePending, trialBody } from "@/lib/trial";
+import Logo from "@/components/Logo";
 
 const btn =
   "w-full rounded-xl bg-app-btn px-5 py-3.5 text-center text-[17px] font-semibold text-app-on-btn hover:bg-app-btn-hover";
@@ -40,7 +41,7 @@ export default function TryPage() {
 
   return (
     <main className="mx-auto w-full max-w-md px-4 py-12">
-      <Link href="/" className="font-display text-2xl font-bold tracking-tight">BridgeDay</Link>
+      <Link href="/" aria-label="BridgeDay home" className="self-start"><Logo height={36} /></Link>
 
       {!result ? (
         <>

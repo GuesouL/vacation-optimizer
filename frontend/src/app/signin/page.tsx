@@ -7,6 +7,7 @@ import { type FormEvent, Suspense, useEffect, useState } from "react";
 
 import { api, errorMessage } from "@/lib/api";
 import { safeRedirect } from "@/lib/signin";
+import Logo from "@/components/Logo";
 
 /**
  * Our own sign-in page (Auth.js sends every signIn() here): Google, or a 6-digit
@@ -72,7 +73,7 @@ function SignIn() {
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-col px-5 py-12">
-      <Link href="/" className="font-display text-2xl font-bold tracking-tight">BridgeDay</Link>
+      <Link href="/" aria-label="BridgeDay home" className="self-start"><Logo height={36} /></Link>
       <h1 className="mt-8 font-display text-3xl font-bold tracking-tight">Sign in</h1>
       <p className="mt-2 text-app-muted">New here? Signing in creates your account.</p>
 

@@ -8,6 +8,8 @@ const body = Figtree({ variable: "--font-figtree", subsets: ["latin"] });
 const display = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"] });
 
 export const metadata: Metadata = {
+  // Absolute base for the link-preview image (opengraph-image.png), which chat apps fetch by full URL.
+  metadataBase: new URL("https://bridgeday.app"),
   title: "BridgeDay",
   description: "Find the most days off for the fewest PTO days.",
 };
