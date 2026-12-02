@@ -107,7 +107,7 @@ export default function Landing({ onSignIn, onTry }: { onSignIn: () => void; onT
   return (
     <div className="flex w-full flex-col">
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-5 pt-12 md:border-b md:border-app-line md:px-6 md:py-5">
-        <div><Logo height={44} className="h-11 w-auto md:h-9" /></div>
+        <div><Logo height={48} className="h-12 w-auto" /></div>
         <button onClick={onSignIn} className="rounded-lg border border-app-line bg-app-surface px-4 py-2 font-semibold hover:border-app-muted md:py-2.5">
           Sign in
         </button>
