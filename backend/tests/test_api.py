@@ -279,3 +279,23 @@ def test_booked_trip_after_the_search_still_skips_its_holiday(client):
     })
     result = windows(client, group(client, alice), start="2026-10-01", end="2026-10-31")
     assert find(result["windows"], "2026-10-09", "2026-10-12")["pto_cost"] == {"Alice": 1}
+
+
+def test_every_response_carries_its_server_time(client):
+    """Server-Timing lets the browser's Network tab split our time from travel time."""
+    response = client.get("/health")
+    name, duration = response.headers["Server-Timing"].split(";dur=")
+    assert name == "app" and float(duration) >= 0
+    assert response.headers["Timing-Allow-Origin"] == "*"
+
+
+def test_slow_requests_are_logged_by_route_not_data(client, monkeypatch, caplog):
+    from vacation_optimizer import api
+
+    monkeypatch.setattr(api, "SLOW_REQUEST", 0.0)  # everything counts as slow
+    with caplog.at_level("WARNING", logger="vacation_optimizer"):
+        client.get("/holidays/2027")
+    messages = [r.getMessage() for r in caplog.records]
+    # The route's pattern, not the values in it: ids in a URL can point at someone.
+    assert any("slow request: GET /holidays/{year}" in m for m in messages)
+    assert not any("2027" in m for m in messages)
