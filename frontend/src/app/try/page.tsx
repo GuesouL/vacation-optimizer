@@ -69,8 +69,9 @@ export default function TryPage() {
           </p>
           {result.message && <p className="mt-4 text-app-muted">{result.message}</p>}
 
-          {/* Laptops: the list on the left, the calendar on the right (kept in view while the list scrolls). */}
-          <div className="lg:mt-6 lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-10">
+          {/* Phones: the calendar first (your year at a glance), then the list.
+              Laptops: the list on the left, the calendar on the right (kept in view while the list scrolls). */}
+          <div className="flex flex-col lg:mt-6 lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-10">
             <div>
               <div className="mt-6 rounded-2xl bg-app-surface p-4 lg:mt-0">
                 <p className="font-semibold">Keep these and plan with your family</p>
@@ -102,7 +103,7 @@ export default function TryPage() {
                 Change my answers
               </button>
             </div>
-            <div className="hidden lg:sticky lg:top-8 lg:block">
+            <div className="order-first mt-6 lg:sticky lg:top-8 lg:order-none lg:mt-0">
               <TryCalendar
                 start={start}
                 holidays={holidays}
