@@ -3,8 +3,8 @@
 import { type ReactNode, useState } from "react";
 
 import { MonthGrid } from "@/components/YearCalendar";
+import YearRibbon from "@/components/YearRibbon";
 import { describeDay } from "@/lib/breaks";
-import { monthFill } from "@/lib/calendar";
 import { formatDate, type ISODate, next12Months } from "@/lib/dates";
 import type { DayMark } from "@/lib/schedule";
 
@@ -53,7 +53,7 @@ export default function MonthCalendar({ people, onToggle, legend, ...props }: Pr
   return (
     <div className="md:grid md:grid-cols-[repeat(3,1fr)_14rem] md:items-start md:gap-6">
       <div className="md:hidden">
-        <Ribbon months={months} offset={offset} onJump={setOffset} saved={props.saved} picks={props.picks} />
+        <YearRibbon months={months} offset={offset} onJump={setOffset} saved={props.saved} picks={props.picks} />
 
         <div className="mt-4 flex items-center justify-between gap-2">
           <button onClick={prev} disabled={offset === 0} aria-label="Previous month" className={arrow}>‹</button>
@@ -122,48 +122,5 @@ function Switch({ on }: { on: boolean }) {
     >
       <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-app-surface transition-[left] motion-reduce:transition-none ${on ? "left-4" : "left-0.5"}`} />
     </span>
-  );
-}
-
-const LETTER = new Intl.DateTimeFormat("en-US", { month: "narrow", timeZone: "UTC" });
-
-/**
- * Twelve bars, one per month: marigold where a saved trip falls, pale gold with a
- * marigold base where a good pick starts. The month on screen gets a bold letter.
- */
-function Ribbon(props: {
-  months: { year: number; month: number }[];
-  offset: number;
-  onJump: (offset: number) => void;
-  saved: Props["saved"];
-  picks: Props["picks"];
-}) {
-  return (
-    <div className="grid grid-cols-12 gap-[3px]" role="group" aria-label="Jump to a month">
-      {props.months.map((m, i) => {
-        const fill = monthFill(m.year, m.month, props.saved, props.picks);
-        const on = i === props.offset;
-        return (
-          <button
-            key={`${m.year}-${m.month}`}
-            onClick={() => props.onJump(i)}
-            aria-label={`${label(m)}${fill === "trip" ? ": trip" : fill === "pick" ? ": good pick" : ""}`}
-            aria-current={on ? "true" : undefined}
-            className={`grid justify-items-center gap-[3px] text-[0.7rem] ${on ? "font-bold text-foreground" : "text-app-muted"}`}
-          >
-            <i
-              className={`block h-[34px] w-full rounded-[5px] ${
-                fill === "trip"
-                  ? "bg-app-accent"
-                  : fill === "pick"
-                    ? "bg-app-soft shadow-[inset_0_-4px_0_var(--app-accent)]"
-                    : "bg-app-tile"
-              } ${on ? "ring-2 ring-foreground" : ""}`}
-            />
-            {LETTER.format(Date.UTC(m.year, m.month - 1, 1))}
-          </button>
-        );
-      })}
-    </div>
   );
 }
