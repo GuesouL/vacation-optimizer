@@ -2,6 +2,7 @@
 
 import logging
 import os
+import time
 from datetime import date
 from typing import Annotated
 
@@ -67,6 +68,47 @@ if not log.handlers:
 # One line at startup says whether PDF scans can be read, and if not, which setting is missing.
 log.info("PDF AI reader: %s", pdf_calendar.ai_status()[1])
 log.info("Error reports to Sentry: %s", "on" if _sentry_on else "off (set SENTRY_DSN to turn on)")
+
+# A stopwatch on every request. The time goes back in a Server-Timing header, which
+# the browser's Network tab shows as "Server Timing": so for a slow request you can
+# tell time spent *here* (our code + the database) from time spent on the road
+# (phone to Render and back). Like a scan tool's freeze frame: it records the
+# conditions when the fault happened, not just that it happened.
+# Slow requests also get a log line on Render, with the route but never the data.
+SLOW_REQUEST = float(os.environ.get("SLOW_REQUEST_SECONDS", "1.0"))
+
+
+class TimeRequests:
+    """Plain ASGI middleware (not @app.middleware): it sees the same request dict the
+    router fills in, so the log can name the route ("/groups/{group_id}"), never ids."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        started = time.perf_counter()
+
+        async def send_timed(message):
+            if message["type"] == "http.response.start":
+                took = (time.perf_counter() - started) * 1000
+                message["headers"] = [
+                    *message.get("headers", []),
+                    (b"server-timing", f"app;dur={took:.0f}".encode()),
+                    (b"timing-allow-origin", b"*"),  # let the bridgeday.app page read it
+                ]
+            await send(message)
+
+        await self.app(scope, receive, send_timed)
+        took = time.perf_counter() - started
+        if took >= SLOW_REQUEST:
+            route = getattr(scope.get("route"), "path", "?")
+            log.warning("slow request: %s %s took %.2fs", scope["method"], route, took)
+
+
+app.add_middleware(TimeRequests)
+
 
 # Browsers block a page on one address (localhost:3000) from calling an API on
 # another (localhost:8000) unless the API says that page is allowed. That's CORS.

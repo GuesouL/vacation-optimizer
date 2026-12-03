@@ -111,12 +111,14 @@ function Plan() {
       .catch((err) => setError(errorMessage(err)));
   }, [groupId, version]);
 
-  // Re-rank whenever the group or the sort order changes.
+  // Re-rank whenever the group, its people or the sort order changes.
+  // These calls only need the group's id, not the group itself, so they start
+  // alongside the group request instead of waiting for it: one wait, not two.
   useEffect(() => {
-    if (!group) return;
+    if (groupId == null) return;
     api
       .GET("/groups/{group_id}/windows", {
-        params: { path: { group_id: group.id }, query: { start, end, sort, limit: 10 } },
+        params: { path: { group_id: groupId }, query: { start, end, sort, limit: 10 } },
       })
       .then(({ data, error }) => {
         if (!data) throw error;
@@ -124,31 +126,31 @@ function Plan() {
         setSelected(data.windows[0] ?? data.free_long_weekends[0] ?? null);
       })
       .catch((err) => setError(errorMessage(err)));
-  }, [group, start, end, sort]);
+  }, [groupId, version, start, end, sort]);
 
   // Saved trips. They're re-read when the group reloads (after a booking) or one is saved.
   useEffect(() => {
-    if (!group) return;
+    if (groupId == null) return;
     api
-      .GET("/groups/{group_id}/trips", { params: { path: { group_id: group.id } } })
+      .GET("/groups/{group_id}/trips", { params: { path: { group_id: groupId } } })
       .then(({ data, error }) => {
         if (!data) throw error;
         setTrips(data);
       })
       .catch((err) => setError(errorMessage(err)));
-  }, [group, tripsVersion]);
+  }, [groupId, version, tripsVersion]);
 
   // School breaks and busy days for your own people. Re-read whenever the group reloads.
   useEffect(() => {
-    if (!group) return;
+    if (groupId == null) return;
     api
-      .GET("/groups/{group_id}/schedule", { params: { path: { group_id: group.id }, query: { start, end } } })
+      .GET("/groups/{group_id}/schedule", { params: { path: { group_id: groupId }, query: { start, end } } })
       .then(({ data, error }) => {
         if (!data) throw error;
         setSchedules(data);
       })
       .catch((err) => setError(errorMessage(err)));
-  }, [group, start, end]);
+  }, [groupId, version, start, end]);
 
   const marks = useMemo(
     () => buildDayMarks(schedules.filter((s) => !hidden.includes(s.person_id)), start, end),
