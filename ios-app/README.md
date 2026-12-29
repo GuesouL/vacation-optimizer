@@ -78,7 +78,76 @@ That address gets no email; the fixed code signs it in, with at most 5 tries a
 minute. Put both in App Store Connect under *App Review Information*. The demo
 account is a normal account, so add some sample people and PTO to it before review.
 
-## Later (needs the paid Apple Developer Program, $99/year)
+## TestFlight and the App Store (needs the paid Apple Developer Program)
 
-TestFlight, the App Store listing, and push notifications. Enrol as an individual at
-developer.apple.com/programs; approval usually takes a day or two.
+Everything below needs the Apple Developer Program ($99/year). Enrol as an
+individual at developer.apple.com/programs with the same Apple ID you use in
+Xcode; approval usually takes a day or two. Apple also requires uploads built
+with **Xcode 26 or newer** (check Xcode > About Xcode).
+
+Two settings are already made in this folder so you don't hit them later:
+
+- **iPhone only** (`TARGETED_DEVICE_FAMILY = 1`). Apple never lets an app drop
+  iPad support once it ships, and claiming iPad means iPad screenshots and iPad
+  review. iPads still run the iPhone version. We can add iPad in a later version.
+- **No export-compliance question** (`ITSAppUsesNonExemptEncryption = false`). The
+  app only uses Apple's built-in HTTPS, which is exempt, so this skips the
+  encryption form on every upload.
+
+### 1. Register the app (once)
+
+1. developer.apple.com > Certificates, Identifiers & Profiles > Identifiers > **+** >
+   App IDs > App. Bundle ID **Explicit** `app.bridgeday`. No capabilities needed yet.
+   (If you changed it to `app.bridgeday.gueso` for a test build, change it back
+   in Xcode first. The id is permanent once uploaded.)
+2. appstoreconnect.apple.com > Apps > **+** > New App: platform iOS, name
+   **BridgeDay**, language English (U.S.), bundle id `app.bridgeday`, SKU
+   `bridgeday-ios` (only you see it), full access.
+
+### 2. Build and upload
+
+```bash
+cd ~/path/to/vacation-optimizer
+git pull
+cd ios-app
+npm install
+npx cap sync ios
+npx cap open ios
+```
+
+1. In Xcode: **App** > target **App** > Signing & Capabilities > Team: pick your
+   paid team (your name, *not* "Personal Team").
+2. General tab: **Version** `1.0`, **Build** `1`. Every upload needs a higher
+   Build number (2, 3, ...); Version only changes for a new App Store release.
+3. At the top, pick **Any iOS Device (arm64)** as the run destination (Archive is
+   greyed out while a simulator is picked).
+4. Product > **Archive**. When it finishes the Organizer window opens.
+5. **Distribute App** > **App Store Connect** > Upload, accept the defaults
+   (automatic signing). Xcode makes the distribution certificate for you.
+6. Wait 5 to 30 minutes for "processing". You get an email when it's done.
+
+### 3. TestFlight
+
+App Store Connect > BridgeDay > TestFlight. Add yourself under **Internal Testing**
+(no Apple review needed), install the TestFlight app on the iPhone, and open the
+invite. This is also the way to test on a real phone without a cable.
+
+### 4. App Store listing (App Store Connect > BridgeDay > the 1.0 version)
+
+- **Screenshots**: 6.9-inch iPhone size (1320 x 2868). Take them in the iPhone 17
+  Pro Max simulator with Cmd+S. 3 to 5 is plenty: plan, breaks, calendar, people.
+- **Description, keywords, support URL** (`https://bridgeday.app`), **privacy policy
+  URL** (`https://bridgeday.app/privacy`).
+- **App Privacy**: we collect email address (account), name, and the
+  people/PTO/school data the user types (app functionality). Linked to the user,
+  not used for tracking. No ads, no analytics SDK.
+- **Age rating** questionnaire: no objectionable content.
+- **Category**: Productivity (or Travel). **Price**: Free.
+- **App Review Information**: tick *Sign-in required* and enter the review email
+  and code from Render. They live there and on Render only, never in this repo.
+  In Notes, say: "Sign in with the email, tap Send code, then enter the code
+  above. No email is sent to that address."
+- Pick the build from step 2, then **Add for Review** > **Submit**.
+
+Review usually takes one to two days. If Apple rejects, the message names a
+guideline number; reply in Resolution Center or fix and upload a new build.
