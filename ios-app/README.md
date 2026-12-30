@@ -17,7 +17,7 @@ iPhone app (this folder)            Vercel                     Render + Neon
 
 | File | What it does |
 | --- | --- |
-| `capacitor.config.json` | App id `app.bridgeday` (permanent once uploaded to Apple), the address to open, the user-agent tag, background colour |
+| `capacitor.config.json` | App id `app.bridgeday` (permanent once uploaded to Apple), the address to open, which site may load inside the app (`allowNavigation`; anything else opens in Safari), the user-agent tag, background colour |
 | `www/offline.html` | Shown when the site can't load. Lives inside the app, so it works with no signal |
 | `www/index.html` | Never seen; Capacitor needs one to exist |
 | `ios/App/` | The Xcode project (Swift Package Manager, no CocoaPods) |
@@ -125,6 +125,20 @@ npx cap open ios
 5. **Distribute App** > **App Store Connect** > Upload, accept the defaults
    (automatic signing). Xcode makes the distribution certificate for you.
 6. Wait 5 to 30 minutes for "processing". You get an email when it's done.
+
+### If Archive fails on signing
+
+- **"Your team has no devices"**: automatic signing wants a *development* profile,
+  which needs a registered iPhone. Make an **App Store Connect** distribution
+  profile for `app.bridgeday` on developer.apple.com, then in Signing &
+  Capabilities pick **Release**, untick automatic signing and choose that
+  profile. Leave Debug automatic. Archive always builds Release.
+- **"has app ID ... which does not match"**: the app id on developer.apple.com
+  must be exactly `app.bridgeday` (lowercase, "app" first).
+- **"codesign wants to access key"**: type your Mac login password and click
+  Always Allow.
+- **"Redundant Binary Upload"**: that build number is already uploaded. Raise
+  **Build** on the General tab.
 
 ### 3. TestFlight
 
