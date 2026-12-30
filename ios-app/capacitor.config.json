@@ -4,6 +4,9 @@
   "webDir": "www",
   "server": {
     "url": "https://bridgeday.app/plan",
+    "allowNavigation": [
+      "bridgeday.app"
+    ],
     "errorPath": "offline.html"
   },
   "ios": {
